@@ -48,7 +48,7 @@ class ProductRepository:
                 Product.category == category,
             ]
             if price_min is not None:
-                conditions.append(Product.min_price < price_min)
+                conditions.append(Product.min_price <= price_min)
 
             products = await self.session.scalars(
                 select(Product)

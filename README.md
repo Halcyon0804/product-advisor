@@ -1,87 +1,75 @@
-# 选品台 — AI 商城导购助手
+# 选品台 · 家电选购助手
 
-面向家电选购场景的 AI 导购助手：按预算与安装条件筛选机型、生成搭配清单，支持多轮追问配送、安装与退换售后条款。
+[![Storefront checks](https://github.com/Halcyon0804/product-advisor/actions/workflows/checks.yml/badge.svg)](https://github.com/Halcyon0804/product-advisor/actions/workflows/checks.yml)　[在线体验](https://lilichao-ai.netlify.app/advisor/)　·　[项目作品集](https://lilichao-ai.netlify.app/)
 
-## 核心特性
+预算 4,000 元、阳台预留 60 cm，能买哪款洗烘一体机？比较到手成本时，除了售价，还要核对标准安装费和额外材料费。选品台把对话、商品对比和分机型服务手册放在同一页。
 
-- **多 Agent 意图路由**：基于 LangGraph 设计编排架构，意图路由节点（闲聊 / 商品推荐 / 售后咨询 / 转人工）分发到独立子工作流，State 跨工作流共享消息历史。
-- **Agentic RAG**：售后条款检索封装为 Tool，由大模型自主判断检索时机，避免闲聊场景的无效检索。
-- **父子块混合检索**：父块按条款标题结构切分存 PostgreSQL（保证语义完整），子块递归切分存 Milvus（保证检索精度），通过 parent_id 关联完整上下文；Milvus 2.6 稠密 + BM25 稀疏混合检索，子块带 `product_id` 元数据按商品过滤。
-- **复杂文档解析**：MinerU 解析多栏、复杂表格、含 OCR 的条款 PDF，输出结构化 Markdown。
-- **会话记忆持久化**：LangGraph PostgreSQL Checkpointer + psycopg 异步连接池，服务重启不丢失上下文。
-- **流式对话**：FastAPI SSE + LangChain `astream_events` v3，回复逐字输出。
-- **推荐闭环**：用户画像采集 → 候选商品查询（工具调用） → AI 组合方案生成 → 方案入库，Context 机制传递用户 ID 防止越权。
+![按尺寸和预算筛选洗烘一体机，追问第二款的安装费用并定位原文](docs/selection.png)
 
-## 技术栈
+## 试一轮选购
 
-| 层 | 技术 |
-|---|---|
-| Agent 编排 | Python 3.10+ / LangGraph / LangChain / DeepSeek API |
-| 后端 | FastAPI（异步 / SSE / 依赖注入）/ SQLAlchemy 2.0 异步 ORM |
-| 检索 | Milvus 2.6（稠密 + BM25 稀疏混合检索）/ PostgreSQL（父子块） |
-| 文档解析 | MinerU |
-| 存储 | PostgreSQL / Docker Compose |
-| 前端 | Vue 3 风格组件化页面（React + TS 实现）/ Vite |
+1. 打开体验页，示例需求已筛出 3 款洗烘一体机。输入「第二款包安装吗？」。云杉 10 的标准安装免费，额外排水管按米收费。
+2. 追问「那第一款呢？」。系统保留安装主题，切换到轻澜 9 的服务手册，标准安装费变为 80 元。点击来源可核对[条款原文](docs/manual.png)。
+3. 点击机型旁的加号，再问「预算 5000 元，想选宽度不超过 60 cm 的冰箱」。可跨品类保存商品、核算商品总价并导出清单。
 
-## 目录结构
+4 个品类、13 款虚构商品、52 项演示条款。总价只计商品，材料和服务费单独展示。体验页无需登录，不涉及交易。
 
-```
-├── agent-service          # FastAPI 后端 + LangGraph 多 Agent + RAG
-│   ├── app
-│   │   ├── agents         # 意图路由 / 导购 / 闲聊等工作流
-│   │   ├── modules        # product 等业务模块（Router/Service/Repository）
-│   │   ├── rag            # 条款解析、父子块切分、向量检索
-│   │   ├── infra          # 数据库、连接池
-│   │   └── core           # 配置、日志
-│   ├── scripts            # ingest_rag.py 知识库构建脚本
-│   └── data/raw           # 原始 PDF（不入库）：kb 售后条款 / price_tables 价目表
-├── frontend               # React + TS 前端（SSE 流式对话）
-└── deploy                 # docker-compose（PostgreSQL / Milvus）与初始化 SQL
-```
+## 运行架构
 
-## 快速开始
+| 模块 | 实现 | 关键约束 |
+| --- | --- | --- |
+| 选购工作台 | React 18、TypeScript、Vite | 将中文输入转换成结构化条件，保留候选顺序与追问主题 |
+| 本地接口 | FastAPI、Pydantic、LangGraph、SSE | 校验筛选条件，重新查目录，区分导购、条款、澄清与人工咨询，推送节点名及最终结果 |
+| 方案存储 | SQLAlchemy、SQLite | 按 HttpOnly Cookie 标识隔离清单，拒绝重复或不存在的型号，在服务端重新计价 |
+| 公开体验 | Netlify Functions、TypeScript | 服务端重新解析查询，共用同一份目录。浏览器保存方案，接口离线时本机匹配 |
+| 质量保障 | unittest、Node.js、GitHub Actions、Docker | 覆盖价格边界、无结果、越界指代、跨机型引用和方案隔离 |
 
-### 1. 启动基础设施
+**为什么保留两种服务入口**　公开版用目录规则处理问答，可直接体验，不依赖个人模型账号。运行 Python 版可查看工作流并对接私有模型服务。两者都按型号和主题精确取条款，价格和收费标准均来自[商品目录](frontend/src/catalog.json)。
 
-```bash
-cd deploy
-docker compose up -d
+```mermaid
+flowchart LR
+  A[用户需求] --> B[条件与上下文]
+  B --> C{意图路由}
+  C -->|选购| D[按条件重算候选]
+  C -->|追问| E[解析序号与主题]
+  E --> F[型号与条款核对]
+  C -->|无法判断| G[可选模型分类或澄清]
+  D --> H[机型对比]
+  F --> H
+  H --> I[保存与导出]
 ```
 
-PostgreSQL 会自动执行 `postgres/init` 下的初始化 SQL（演示商品、价目表、质保凭证等）。
+## 快速启动
 
-### 2. 配置环境
+在仓库根目录运行，默认无需密钥。使用 Docker 时数据保存在命名卷。
 
-```bash
-cd agent-service
-cp .env.example .env
-# 编辑 .env，填写 DEEPSEEK_API_KEY、MINERU_TOKEN、数据库与 Milvus 连接信息
+```sh
+docker build -t product-advisor .
+docker run --rm -p 127.0.0.1:8001:8001 -v advisor-data:/data product-advisor
 ```
 
-### 3. 安装依赖并构建知识库
+也可以使用 Python 3.11 和 Node.js 22 运行。以下为 Windows PowerShell 命令。
 
-将售后条款 PDF 放入 `agent-service/data/raw/kb/`，价目表 PDF 放入 `agent-service/data/raw/price_tables/`，然后：
-
-```bash
-uv sync
-uv run python scripts/ingest_rag.py
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r agent-service/requirements-guide.txt
+npm.cmd --prefix frontend ci --registry=https://registry.npmjs.org --replace-registry-host=always
+npm.cmd --prefix frontend run build
+.\.venv\Scripts\python.exe -m uvicorn guide:app --app-dir agent-service --port 8001
 ```
 
-### 4. 启动服务
+打开 [选品台](http://127.0.0.1:8001/) 或 [接口文档](http://127.0.0.1:8001/docs)。健康检查为 `GET /api/health`。本地 `POST /api/consult` 返回 SSE，`step` 记录执行节点，`result` 携带候选、状态、答复和来源。通过 `GET /api/plan` 和 `PUT /api/plan` 读取与替换当前方案。
 
-```bash
-uv run uvicorn src.main:app --host 0.0.0.0 --port 8000
-# 或后台运行：systemd / docker，见 deploy/docker-compose.yml
+### 可选模型和文档检索
+
+- [导购工作流](agent-service/guide.py) 支持通过服务端环境变量 `GUIDE_CHAT_API` 和 `GUIDE_CHAT_TOKEN` 连接会话网关。前者为包含 `/api` 的基址，需提供 `POST /conversations` 与 `POST /chat` 流式接口。仅在规则无法判断时请求分类，只接受安装、配送、退换、保修四个主题。超时或结果不匹配时提示补充条件。
+- [独立文档服务](agent-service/app/) 保留 LangChain 工具调用、PostgreSQL Checkpointer 和 [Milvus 混合检索](agent-service/app/rag/) 实现。该服务需要另行配置数据库、模型与索引，默认镜像和公开体验均不启动该服务。
+
+## 回归测试
+
+```powershell
+node frontend/test.mjs
+.\.venv\Scripts\python.exe -m unittest discover -s agent-service -p test_guide.py -v
 ```
 
-### 5. 启动前端
-
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-## 接口
-
-启动后访问 `http://localhost:8000/docs` 查看自动生成的 API 文档（注册 / 登录 / 会话 / 商品 / 聊天）。
+测试使用固定目录和模拟网关，便于复现，不消耗模型额度。持续集成还会构建容器，检查首页及健康接口。

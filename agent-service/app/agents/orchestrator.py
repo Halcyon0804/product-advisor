@@ -58,21 +58,9 @@ def find_previous_ai_message(messages: list[BaseMessage]) -> str:
     # 如果是空消息
     return ""
 
-# 1.2.服务方案推荐咨询节点
-# def recommendation_node(state: ShopAgentState):
-#     return {"messages": [AIMessage("服务方案推荐功能尚未完成~")]}
-
-# 1.3.售后维修咨询节点
-def service_node(state: ShopAgentState):
-    return {"messages": [AIMessage("售后维修咨询功能尚未完成~")]}
-
-# 1.4.闲聊节点
-# def chitchat_node(state: ShopAgentState):
-#     return {"messages": [AIMessage("哈哈，欢迎你来到选品台商城，今天聊点啥~")]}
-
 # 1.5.人工
 def human_handoff_node(state: ShopAgentState):
-    return {"messages": [AIMessage("你的请求已转人工，请耐心等待~~")]}
+    return {"messages": [AIMessage("请通过订单详情中的客服入口联系专员，并附上机型和需要核实的条款。")]}
 
 # 1.6.fallback
 def fallback_node(state: ShopAgentState):
@@ -87,7 +75,7 @@ async def init_product_agent(checkpointer):
     builder.add_node("route", route_node)
     builder.add_node("recommendation_plan",await init_product_advisor())
     builder.add_node("chitchat", init_chitchat_agent())
-    builder.add_node("service", service_node)
+    builder.add_node("service", await init_product_advisor())
     builder.add_node("human_handoff", human_handoff_node)
     builder.add_node("fallback", fallback_node)
 

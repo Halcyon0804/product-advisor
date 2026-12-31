@@ -26,7 +26,7 @@ class IntentRouter:
     def __init__(self):
         # 初始化模型
         model = init_chat_model(
-            "deepseek-v4-flash",
+            settings.llm.chat_model,
             api_key=settings.llm.api_key,
             extra_body = {"thinking": {"type": "disabled"}}
         )

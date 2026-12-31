@@ -1,23 +1,7 @@
-# frontend
+# 选品台前端
 
-React + Ant Design 商城和智能客服前端。
+应用入口为 `index.html` → `src/entry.tsx` → `src/Studio.tsx`。界面、条件解析和商品数据分别位于 `Studio.tsx`、`guide.ts` 和 `catalog.json`。
 
-当前状态：M0 最小启动骨架。
+按[根目录说明](../README.md)运行 FastAPI 后，在本目录执行 `npm.cmd run dev` 进行前端开发，或运行 `npm.cmd run build` 生成由后端直接托管的 `dist`。执行 `node test.mjs` 检查目录、筛选和条款引用。
 
-## 本地运行
-
-```powershell
-docker compose up frontend --build
-```
-
-访问：
-
-```text
-http://localhost:5173
-```
-
-## 后端地址配置
-
-本地开发默认代理到 `http://127.0.0.1:8001`。如需覆盖，复制 `.env.example` 为 `.env.local` 后修改 `VITE_BACKEND_HOST` 和 `VITE_BACKEND_PORT`。
-
-容器运行时通过 `BACKEND_HOST` 和 `BACKEND_PORT` 配置 Nginx 代理目标，默认值为 `backend:8001`。
+浏览器只访问同源接口。公开体验以 `/advisor/` 为挂载路径，通过 [Netlify 函数](../netlify/functions/consult.mts) 查询商品，方案仅保留在本浏览器。

@@ -7,6 +7,7 @@ export default defineConfig(({ mode }) => {
   const backendPort = env.VITE_BACKEND_PORT || '8001';
 
   return {
+    base: './',
     plugins: [react()],
     server: {
       port: 5173,

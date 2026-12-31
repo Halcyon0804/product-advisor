@@ -20,7 +20,7 @@ async def query_candidate_products(
 
     Args:
         categories: 产品分类列表，可选值为 ac、fridge、tv、washer。
-        price_min: 最低价格上限，可选参数，只返回最低价格小于该值的产品。
+        price_min: 最低价格上限，可选参数，只返回最低价格不超过该值的产品。
         limit_per_category: 每个商品类别最多返回的产品数量，可选参数，默认5。
     """
 
