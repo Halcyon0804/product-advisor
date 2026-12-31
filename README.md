@@ -1,6 +1,6 @@
 # 选品台 · 家电选购助手
 
-[![Storefront checks](https://github.com/Halcyon0804/product-advisor/actions/workflows/checks.yml/badge.svg)](https://github.com/Halcyon0804/product-advisor/actions/workflows/checks.yml)　[在线体验](https://lilichao-ai.netlify.app/advisor/)　·　[项目作品集](https://lilichao-ai.netlify.app/)
+[![Storefront checks](https://github.com/Halcyon0804/product-advisor/actions/workflows/checks.yml/badge.svg)](https://github.com/Halcyon0804/product-advisor/actions/workflows/checks.yml)　[在线体验](https://halcyon0804-ai.netlify.app/advisor/)　·　[项目作品集](https://halcyon0804-ai.netlify.app/)　·　[下载作品集 PDF](https://halcyon0804-ai.netlify.app/portfolio.pdf)
 
 预算 4,000 元、阳台预留 60 cm，能买哪款洗烘一体机？比较到手成本时，除了售价，还要核对标准安装费和额外材料费。选品台把对话、商品对比和分机型服务手册放在同一页。
 
