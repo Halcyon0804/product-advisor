@@ -21,10 +21,10 @@
 | 选购工作台 | React 18、TypeScript、Vite | 将中文输入转换成结构化条件，保留候选顺序与追问主题 |
 | 本地接口 | FastAPI、Pydantic、LangGraph、SSE | 校验筛选条件，重新查目录，区分导购、条款、澄清与人工咨询，推送节点名及最终结果 |
 | 方案存储 | SQLAlchemy、SQLite | 按 HttpOnly Cookie 标识隔离清单，拒绝重复或不存在的型号，在服务端重新计价 |
-| 公开体验 | Netlify Functions、TypeScript | 服务端重新解析查询，共用同一份目录。浏览器保存方案，接口离线时本机匹配 |
+| 公开体验 | Netlify Functions、GPT-4.1 mini、TypeScript | 模型解析口语和多轮指代，服务端按商品库重新筛选，模型根据候选和条款生成答复 |
 | 质量保障 | unittest、Node.js、GitHub Actions、Docker | 覆盖价格边界、无结果、越界指代、跨机型引用和方案隔离 |
 
-**为什么保留两种服务入口**　公开版用目录规则处理问答，可直接体验，不依赖个人模型账号。运行 Python 版可查看工作流并对接私有模型服务。两者都按型号和主题精确取条款，价格和收费标准均来自[商品目录](frontend/src/catalog.json)。
+**在线与本地运行**　[公开版](netlify/advisor.mts) 使用 OpenAI SDK 和 Netlify AI Gateway 进行两阶段推理，先提取筛选条件，再结合真实查询结果生成答复。浏览器只发送最近四轮对话与当前条件，选购清单保留在本机。请使用虚构信息。模型不可用时页面会明确提示。运行 Python 版可查看 LangGraph 工作流并对接私有模型服务。两者都按型号和主题精确取条款，价格和收费标准均来自[商品目录](frontend/src/catalog.json)。
 
 ```mermaid
 flowchart LR
@@ -64,6 +64,10 @@ npm.cmd --prefix frontend run build
 
 - [导购工作流](agent-service/guide.py) 支持通过服务端环境变量 `GUIDE_CHAT_API` 和 `GUIDE_CHAT_TOKEN` 连接会话网关。前者为包含 `/api` 的基址，需提供 `POST /conversations` 与 `POST /chat` 流式接口。仅在规则无法判断时请求分类，只接受安装、配送、退换、保修四个主题。超时或结果不匹配时提示补充条件。
 - [独立文档服务](agent-service/app/) 保留 LangChain 工具调用、PostgreSQL Checkpointer 和 [Milvus 混合检索](agent-service/app/rag/) 实现。该服务需要另行配置数据库、模型与索引，默认镜像和公开体验均不启动该服务。
+
+## 在线函数
+
+公开站点把前端挂载在 `/advisor/`，由同源 `POST /api/consult` 提供对话。函数默认使用 Netlify 在运行时注入的凭据，不在浏览器保存密钥。请求设有长度、频率及生成长度限制。可在 `netlify` 目录用 Node.js 22 执行 `npm.cmd ci` 和 `node test-advisor.mjs`，离线验证跨轮指代、筛选和越界处理。
 
 ## 回归测试
 

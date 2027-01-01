@@ -175,8 +175,14 @@ h3 {
   border-radius: 7px;
 }
 .reply {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   line-height: 1.78;
   margin: 8px 0;
+}
+.turn > small {
+  display: block;
+  margin: 6px 0 3px;
 }
 .cite {
   color: #226557;

@@ -7,7 +7,7 @@ export type Kind = keyof typeof kinds
 export type Topic = keyof typeof topics
 export type Filters = { kind: Kind; budget: number; width: number; dry: boolean; free: boolean }
 export type State = Filters & { selected: string; topic?: Topic }
-export type Result = { state: State; ids: string[]; answer: string; source?: string; engine?: string }
+export type Result = { state: State; ids: string[]; answer: string; source?: string; engine?: string; model?: string }
 export const initial: State = {
   kind: 'washer',
   budget: 4000,

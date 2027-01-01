@@ -29,17 +29,34 @@ function Appliance({ p }: { p: Product }) {
   )
 }
 
-async function ask(message: string, state: State): Promise<Result> {
+const online = location.pathname.startsWith('/advisor/')
+async function ask(message: string, state: State, turns: Turn[]): Promise<Result> {
+  const history = turns
+    .filter((t) => t.result.engine === 'llm')
+    .slice(-4)
+    .map((t) => ({ q: t.question, a: t.result.answer.slice(0, 400) }))
   const abort = new AbortController()
-  const timer = setTimeout(() => abort.abort(), 18000)
+  const timer = setTimeout(() => abort.abort(), 38500)
   try {
     const res = await fetch('/api/consult', {
       method: 'POST',
       signal: abort.signal,
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message, state, request: interpret(message, state) }),
+      body: JSON.stringify(
+        online ? { message, state, history } : { message, state, request: interpret(message, state) },
+      ),
     })
-    if (!res.ok) throw Error('service')
+    if (!res.ok) {
+      if (online)
+        return {
+          state,
+          ids: [],
+          engine: 'error',
+          answer:
+            res.status === 429 ? '访问频率或模型额度达到上限，请稍后重试。' : '模型暂时不可用，请重试。',
+        }
+      throw Error('service')
+    }
     let result: Result
     if (res.headers.get('content-type')?.includes('event-stream')) {
       const data = (await res.text())
@@ -54,6 +71,7 @@ async function ask(message: string, state: State): Promise<Result> {
     if (!valid(result.state) || !result.answer) throw Error('format')
     return result
   } catch {
+    if (online) return { state, ids: [], engine: 'error', answer: '连接中断，请检查网络后重试。' }
     return { ...consult(message, state), engine: 'browser' }
   } finally {
     clearTimeout(timer)
@@ -123,7 +141,8 @@ export default function Studio() {
     setMessage('')
     setBusy(true)
     try {
-      const result = await ask(question, base)
+      const result = await ask(question, base, history)
+      if (result.engine === 'error') setMessage(question)
       setState(result.state)
       setTopic(result.state.topic || 'install')
       setHistory((prev) => [...prev.slice(-29), { question, result }])
@@ -237,6 +256,15 @@ export default function Studio() {
                   <span>选</span> 导购助手
                 </div>
                 <p className="reply">{result.answer}</p>
+                {online && (
+                  <small>
+                    {result.engine === 'llm'
+                      ? result.model
+                      : result.engine === 'error'
+                        ? '未生成回答'
+                        : '选购示例 · 可直接追问'}
+                  </small>
+                )}
                 {result.source && (
                   <button
                     className="cite"
@@ -252,7 +280,7 @@ export default function Studio() {
                 )}
               </div>
             ))}
-            {busy && <p role="status">正在核对商品与服务条款…</p>}
+            {busy && <p role="status">正在分析需求并核对机型…</p>}
           </div>
           <div className="composer">
             <div className="quick">
@@ -284,13 +312,15 @@ export default function Studio() {
               />
               <div>
                 <small>
-                  {last?.engine === 'browser'
-                    ? '服务离线 · 本机匹配'
-                    : last?.engine === 'model'
-                      ? '大模型辅助 · 条款核对'
-                      : last?.engine === 'graph'
-                        ? 'LangGraph · 本地检索'
-                        : '示例商品 · 目录检索'}
+                  {online
+                    ? 'AI 在线对话 · 请勿输入隐私'
+                    : last?.engine === 'browser'
+                      ? '服务离线 · 本机匹配'
+                      : last?.engine === 'model'
+                        ? '大模型辅助 · 条款核对'
+                        : last?.engine === 'graph'
+                          ? 'LangGraph · 本地检索'
+                          : '示例商品 · 目录检索'}
                 </small>
                 <button className="primary" disabled={!message.trim() || busy}>
                   发送 ↑
@@ -398,7 +428,7 @@ export default function Studio() {
         </section>
       </main>
       <footer>
-        <span>选品台　/　演示目录与模拟服务条款</span>
+        <span>{online && <a href="../">作品集　/　</a>}示例商品与模拟服务条款</span>
         <a href="https://github.com/Halcyon0804/product-advisor">GitHub ↗</a>
       </footer>
       <dialog ref={modal} aria-label="选品工具">
